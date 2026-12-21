@@ -291,7 +291,7 @@ book = nb.v4.new_notebook()
 book.cells = [
     nb.v4.new_markdown_cell(memo),
     nb.v4.new_code_cell(
-        "import duckdb\ndb=duckdb.connect('../data/processed/owl.db',read_only=True)"
+        "import duckdb\n\ndb=duckdb.connect('../data/processed/owl.db',read_only=True)"
     ),
 ]
 for label, q in zip(labels, qs):
