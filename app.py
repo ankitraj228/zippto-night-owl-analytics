@@ -5,10 +5,20 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from analysis import compare
+from src.design import (
+    STYLE,
+    brand,
+    heading,
+    overview_charts,
+    plot,
+    spotlight,
+    summary_cards,
+)
 from src.pipeline import build
 from src.questions import EXAMPLES, answer
 
-st.set_page_config(page_title="Night Owl | Zippto", layout="wide")
+st.set_page_config(page_title="Night Owl | Zippto", layout="wide", page_icon="🌙")
+st.html(STYLE)
 
 
 @st.cache_resource
@@ -41,7 +51,7 @@ except Exception:
     st.error("Data unavailable. Run python src/pipeline.py and restart.")
     st.stop()
 with st.sidebar:
-    st.title("◒  Zippto")
+    brand()
     page = st.radio(
         "NIGHT OWL",
         [
@@ -54,13 +64,15 @@ with st.sidebar:
             "Demand outlook",
             "Ask the data",
         ],
+        label_visibility="collapsed",
     )
-    cities = st.multiselect("City", sorted(u.city.unique()))
+    st.html('<div class="owl-cap owl-filters">Filters</div>')
+    cities = st.multiselect("City", sorted(u.city.unique()), placeholder="All cities")
     band = st.selectbox("Hour band", ["All", "Night", "Day"])
-    week = st.multiselect("Launch week", list(range(1, 9)))
+    week = st.multiselect("Launch week", list(range(1, 9)), placeholder="All weeks")
     arm = st.selectbox("Assignment", ["All", "control", "free_delivery"])
     dates = st.date_input("Dates · IST", (ledger.dt.min(), ledger.dt.max()))
-    hours = st.multiselect("Hour starting", list(range(24)))
+    hours = st.multiselect("Hour starting", list(range(24)), placeholder="All hours")
 if len(dates) != 2:
     st.stop()
 
@@ -82,13 +94,49 @@ def cut(t):
 
 
 x, y, z = map(cut, [ledger, u, f])
-st.caption(
-    "OPERATIONS   /   NIGHT OWL     •     INR     /     IST     •     SINCE 28 SEP 2026"
-)
-st.title(page)
+heading(page, dates)
 if not x.n.sum():
     st.info("No deliveries in this selection.")
     st.stop()
+
+
+def display_table(data, **options):
+    names = {
+        "wk": "Week",
+        "h": "Hour",
+        "arm": "Assignment",
+        "n": "Deliveries",
+        "gmv": "GMV",
+        "net": "Net GMV",
+        "cm": "Contribution",
+        "per_order": "CM / order",
+        "pack": "Packaging",
+        "aov": "AOV",
+        "timely": "On time",
+        "on_time_pct": "On time %",
+        "margin_pct": "Margin %",
+        "refund_pct": "Refund %",
+        "pre_gmv": "Prior GMV",
+        "pre_orders": "Prior orders",
+        "paid_cm": "Paid CM",
+        "cm_per_order": "CM / order",
+        "p": "p-value",
+        "lift_pct": "Lift %",
+        "low": "Lower 95%",
+        "high": "Upper 95%",
+        "break_even_volume": "Break-even orders",
+        "overhead": "Store cost",
+    }
+    st.dataframe(
+        data.rename(
+            columns={
+                c: names.get(c, str(c).replace("_", " ").capitalize())
+                for c in data.columns
+            }
+        ),
+        width="stretch",
+        **options,
+    )
 
 
 def roll(keys):
@@ -143,20 +191,23 @@ def chart(t, k, v, color=None, line=False):
         x=k,
         y=v,
         color=color,
-        color_discrete_sequence=["#008881", "#E17D44", "#335789", "#99558A"],
+        color_discrete_sequence=["#227f79", "#6375ad", "#335789", "#99558A"],
         labels=labels,
-        title=labels.get(v, v.title()) + " by " + labels.get(k, k).lower(),
+        title="<b>" + labels.get(v, v.title()) + "</b>",
     )
+    fig.update_yaxes(title=None)
+    if v == "conversion":
+        fig.update_yaxes(tickformat=".1%")
     if line:
-        fig.update_traces(mode="lines+markers")
+        fig.update_traces(mode="lines+markers", line_width=2.5, marker_size=7)
     else:
         fig.update_layout(barmode="group")
     fig.update_layout(
         legend=dict(orientation="h", y=-0.25),
-        height=335,
-        margin=dict(t=45, b=10, l=10, r=10),
+        height=350,
+        margin=dict(t=65, b=18, l=22, r=24),
     )
-    st.plotly_chart(fig, width="stretch")
+    plot(fig)
 
 
 night = z[z.band == "Night"]
@@ -164,9 +215,12 @@ night = z[z.band == "Night"]
 
 def waterfall():
     b = x.sum(numeric_only=True)
-    st.plotly_chart(
+    plot(
         go.Figure(
             go.Waterfall(
+                increasing_marker_color="#227f79",
+                decreasing_marker_color="#bb6552",
+                totals_marker_color="#304a69",
                 x=[
                     "GMV",
                     "Discount",
@@ -208,34 +262,23 @@ def waterfall():
 if page == "Executive overview":
     b = x.sum(numeric_only=True)
     summary = roll("band").set_index("band")
-    if "Night" in summary.index:
-        r = summary.loc["Night"]
-        st.info(
-            f"Night service • {r.n:,.0f} deliveries · ₹{r.per_order:,.2f} contribution per order · ₹{r.cm:,.0f} total contribution"
-        )
-    vals = {
-        "Deliveries": b.n,
-        "Net GMV": b.gmv - b.refunded,
-        "AOV": b.gmv / b.n,
-        "Contribution": b.cm,
-        "CM / order": b.cm / b.n,
-        "Night %": 100 * len(night) / b.n,
-        "On time %": 100 * b.timely / b.n,
-        "Refund %": 100 * b.refunded / b.gmv,
-    }
-    for i, (k, v) in enumerate(vals.items()):
-        if i % 4 == 0:
-            cols = st.columns(4)
-        cols[i % 4].metric(
-            k, f"{v:,.0f}" if i in [0, 1, 3] else f"{v:,.2f}", border=True
-        )
+    spotlight(summary)
+    scope = "Day and night" if len(summary) == 2 else summary.index[0] + " only"
+    st.html(
+        f'<div class="owl-cap" style="color:#576a80;margin-top:6px">{scope} &nbsp; / &nbsp; Selected totals</div>'
+    )
+    summary_cards(b, len(night))
+    overview_charts(roll)
+    st.subheader("Performance comparison")
     left, right = st.columns(2)
     with left:
         chart(roll(["wk", "band"]), "wk", "n", "band", True)
     with right:
         chart(roll(["wk", "band"]), "wk", "cm", "band", True)
     chart(roll(["city", "band"]), "city", "per_order", "band")
-    st.dataframe(roll("band"))
+    with st.expander("View detailed figures"):
+        display_table(roll("band").round(2), hide_index=True)
+    st.subheader("From GMV to contribution")
     waterfall()
 elif page == "City performance":
     chart(roll(["city", "band"]), "city", "per_order", "band")
@@ -250,7 +293,7 @@ elif page == "City performance":
         st.caption(
             "Current variable contribution per delivery and allocated store costs held constant. A filtered slice may cover only part of a shift."
         )
-        st.dataframe(
+        display_table(
             gap[
                 [
                     "city",
@@ -279,11 +322,14 @@ elif page == "City performance":
             labels={"paid_cm": "Estimated contribution (INR)", "city": "City"},
         )
         fig.add_vline(x=0, line_dash="dot")
-        st.plotly_chart(fig)
-        st.dataframe(paid.round(2), hide_index=True)
-    st.dataframe(roll("city").sort_values("net", ascending=False))
-    st.dataframe(roll(["city", "store_id", "band"]))
+        plot(fig)
+        display_table(paid.round(2), hide_index=True)
+    st.subheader("City totals")
+    display_table(roll("city").sort_values("net", ascending=False))
+    st.subheader("Store detail")
+    display_table(roll(["city", "store_id", "band"]), hide_index=True)
 elif page == "Unit economics":
+    st.subheader("From basket value to contribution")
     waterfall()
     b = x.sum(numeric_only=True)
     st.write(
@@ -294,7 +340,7 @@ elif page == "Unit economics":
     t = roll("h")
     t["rider_per_order"] = t.rider / t.n
     chart(t, "h", "rider_per_order")
-    st.plotly_chart(
+    plot(
         px.imshow(
             roll(["city", "h"]).pivot(index="city", columns="h", values="per_order"),
             color_continuous_scale="RdBu",
@@ -302,12 +348,12 @@ elif page == "Unit economics":
             title="CM per delivery by local hour",
         )
     )
-    st.dataframe(t)
+    display_table(t)
 elif page == "Experiment":
     st.caption(
         "Night only · ITT includes zero orders. Balance uses pre-launch data. CI for free minus control, normal approximation. Filtered comparisons are exploratory."
     )
-    st.dataframe(
+    display_table(
         y.groupby("arm").agg(
             assigned=("city", "size"),
             pre_orders=("pre_orders", "mean"),
@@ -325,7 +371,7 @@ elif page == "Experiment":
                 st.info(
                     f"Waiver effect · {primary.delta:+.4f} orders per assigned user · ₹{inc.delta:+.2f} contribution per user before fixed costs"
                 )
-                st.dataframe(contrasts)
+                display_table(contrasts)
                 st.caption(
                     "Delta = free minus control. Low and high bound the 95% interval for delta. Conversion and repeat are fractions. Buyer metrics condition on a purchase."
                 )
@@ -345,8 +391,11 @@ elif page == "Experiment":
         t["frequency"] = t.orders / t.arm.map(y.arm.value_counts())
         t["conversion"] = t.buyers / t.arm.map(y.arm.value_counts())
         t["margin"] = t.margin / t.arm.map(y.arm.value_counts())
-        for v in ["frequency", "conversion", "margin", "aov"]:
-            chart(t, "wk", v, "arm", True)
+        st.subheader("Weekly trends")
+        for pair in [("frequency", "conversion"), ("margin", "aov")]:
+            for column, v in zip(st.columns(2), pair):
+                with column:
+                    chart(t, "wk", v, "arm", True)
 elif page == "Customer behavior":
     counts = night.customer_id.value_counts()
     if len(counts):
@@ -361,7 +410,7 @@ elif page == "Customer behavior":
         nights=y.customer_id.map(counts).fillna(0),
         days=y.customer_id.map(z[z.band == "Day"].customer_id.value_counts()).fillna(0),
     )
-    st.dataframe(
+    display_table(
         g.groupby(["month", g.nights.gt(0).rename("night buyer")]).agg(
             users=("days", "size"),
             day_frequency=("days", "mean"),
@@ -370,13 +419,13 @@ elif page == "Customer behavior":
     )
 elif page == "Data quality":
     st.write("Source reconciliation · all 16 weeks, independent of filters")
-    st.dataframe(a.T)
+    display_table(a.T.rename(columns={0: "Events or INR"}))
     st.write(
         f"Removed {a.raw_rows.iloc[0] - a.unique_events.iloc[0]:,} duplicate event IDs. Converted legacy UTC timestamps before assigning hours. Matched refunds to the original delivery and normalized city using the store."
     )
 
     st.write("Filtered deliveries and refunds")
-    st.dataframe(roll("band"))
+    display_table(roll("band"))
 elif page == "Demand outlook":
     st.caption(
         "Fixed forecast from all eight launch weeks · Both arms · All night hours. Only the sidebar city filter applies to projections."
@@ -420,12 +469,12 @@ elif page == "Demand outlook":
     fig.update_layout(
         title="Weekly night deliveries · unchanged fee mix", xaxis_title="Launch week"
     )
-    st.plotly_chart(fig)
-    st.dataframe(fc.round(1), hide_index=True)
+    plot(fig)
+    display_table(fc.round(1), hide_index=True)
     st.caption(
         "Separate city limits cannot be added. The Decay model minimizes network weekly error. Last week performs better at city level. Only one four-week backtest was possible."
     )
-    st.dataframe(pd.read_csv(root / "scores.csv").round(2), hide_index=True)
+    display_table(pd.read_csv(root / "scores.csv").round(2), hide_index=True)
     st.download_button("Export projections", fc.to_csv(index=False), "outlook.csv")
 else:
     st.caption(
@@ -443,7 +492,7 @@ else:
         if result.empty or result.value.isna().all():
             st.info("No matching observations. Check the sidebar filters.")
         else:
-            st.dataframe(result.round(5), hide_index=True)
+            display_table(result.round(5), hide_index=True)
             st.download_button(
                 "Export answer", result.to_csv(index=False), "answer.csv"
             )
@@ -458,5 +507,5 @@ st.caption(
 )
 with st.expander("Inspect city × week × hour"):
     out = roll(["city", "wk", "h", "arm"])
-    st.dataframe(out)
+    display_table(out)
     st.download_button("Export CSV", out.to_csv(index=False), "selection.csv")
