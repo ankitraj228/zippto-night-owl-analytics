@@ -343,11 +343,22 @@ econ += f"""
 For each city, multiply control night contribution before store charges per assigned user by the full assigned population. Subtract the same eight-week store bill once. Low and high give approximate 95% sampling intervals from the control user standard error scaled by population. These are exploratory scenarios. They assume stable paid demand, service capacity and no spillovers. They exclude behavior after a waiver is withdrawn.
 
 Bengaluru alone clears zero across its interval. Mumbai spans break-even. Hyderabad and Gurugram remain below zero even at their upper bounds. Test Bengaluru before adding shifts. In Mumbai, randomize a basket threshold against paid service and measure all-hours contribution per user. For the other markets, compare actual shift savings with lost variable contribution before closing a store."""
+hours = sql(Path("sql/08_hourly.sql").read_text())
+hours.to_csv(R / "hourly.csv", index=False)
+worst = hours.loc[hours.cm_per_order.idxmin()]
+hourly = f"""## Hourly unit economics
+Each row covers a one-hour IST placement window across all cities since launch. AOV, revenue, rider, packaging, store cost and contribution per order are INR per delivered order. Total CM is INR for the whole window. Store cost follows each order's share of the store-night bill.
+
+{money(hours)}
+
+The weakest hour starts at {int(worst.hour_ist):02d}:00 IST, at INR {worst.cm_per_order:.2f} per order. A negative fully allocated margin does not establish that dropping the hour saves money. Compare lost variable contribution with the shift cost that can actually be avoided. Unallocated idle cost outside the hourly table was INR {night.idle:,.2f}."""
 report = "\n\n".join(
     [
+        "## Executive summary | CFO memo",
         memo,
         matrix,
         econ,
+        hourly,
         exp,
         bonus,
         quality,
@@ -381,7 +392,7 @@ def pdf(name, s):
         heading = line.startswith("#")
         row = line.startswith("|")
         if not line:
-            y -= 12 if name == "cfo_memo" else 6
+            y -= 12 if name == "CFO_Memo" else 6
             continue
         if line.startswith("# Appendix"):
             c.showPage()
@@ -402,12 +413,16 @@ def pdf(name, s):
         c.setFillColorRGB(*((0.0, 0.42, 0.4) if heading else (0.08, 0.18, 0.28)))
         for part in lines:
             c.drawString(40, y, part)
-            y -= size + (6 if name == "cfo_memo" else 4)
+            y -= size + (6 if name == "CFO_Memo" else 4)
     c.save()
 
 
-pdf("cfo_memo", memo)
+pdf("CFO_Memo", memo)
 publish(R / "executive_report.pdf", report, w, future)
+for old, new in [
+    ("executive_report", "Zippto_Night_Owl_Executive_Report"),
+]:
+    (R / (new + ".pdf")).write_bytes((R / (old + ".pdf")).read_bytes())
 book = nb.v4.new_notebook()
 book.cells = [
     nb.v4.new_markdown_cell(memo),

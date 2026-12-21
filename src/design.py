@@ -198,10 +198,16 @@ def summary_cards(b, night_count):
         ),
         ("Contribution", amount(b.cm), amount(b.cm / b.n, 2), "per order"),
     ]
+    definitions = {
+        "Deliveries": "Distinct delivered orders after cleaning. Night share uses orders placed from midnight to before 04:00 IST.",
+        "Net GMV": "Gross basket value less linked refunds. Refund percentage divides refunded value by gross GMV.",
+        "Avg. order value": "Gross GMV per delivery before discounts and refunds. On time means delivered within promised minutes.",
+        "Contribution": "22% of discounted GMV plus fees, less rider, packaging and allocated store costs. Per order divides by delivered volume.",
+    }
     with st.container(key="summary"):
         for col, (label, value, aux, note) in zip(st.columns(4), rows):
             with col:
-                st.metric(label, value)
+                st.metric(label, value, help=definitions[label])
                 artwork(f'<div class="owl-sub"><b>{aux}</b> {note}</div>')
 
 

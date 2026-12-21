@@ -1,3 +1,5 @@
+## Executive summary | CFO memo
+
 # Keep a paid pilot in Bengaluru
 End the broad fee waiver. Keep paid service in Bengaluru, test a minimum basket for free delivery in Mumbai and review consolidation in Hyderabad and Gurugram before expanding.
 
@@ -31,8 +33,8 @@ The assessment asks whether midnight delivery covers its direct costs. Use origi
 
 | band   |         gross |    discounts |      refunds |         fees |       revenue |       riders |    packaging |       stores |            cm |
 |:-------|--------------:|-------------:|-------------:|-------------:|--------------:|-------------:|-------------:|-------------:|--------------:|
-| Day    | 83063651.1800 | 1693106.8200 | 1503782.7500 | 2165745.0000 | 20067264.7592 | 5026270.0000 | 1010681.0000 |       0.0000 | 14030313.7592 |
 | Night  | 13940154.2600 |  318078.9400 |  378998.2800 |  339725.0000 |  3336581.5704 | 1701894.0000 |  205401.0000 | 2060800.0000 |  -631513.4296 |
+| Day    | 83063651.1800 | 1693106.8200 | 1503782.7500 | 2165745.0000 | 20067264.7592 | 5026270.0000 | 1010681.0000 |       0.0000 | 14030313.7592 |
 
 896 enabled store-nights incur INR 2,060,800. Divide each bill across that store-night's orders. Empty nights post directly to city and week. Idle cost was INR 0. Before store charges night contributes INR 1,429,287. At the observed mix, covering fixed expense requires 42,308 orders assuming unchanged capacity. Rider expense is already embedded in variable margin.
 
@@ -58,13 +60,43 @@ For each city, multiply control night contribution before store charges per assi
 
 Bengaluru alone clears zero across its interval. Mumbai spans break-even. Hyderabad and Gurugram remain below zero even at their upper bounds. Test Bengaluru before adding shifts. In Mumbai, randomize a basket threshold against paid service and measure all-hours contribution per user. For the other markets, compare actual shift savings with lost variable contribution before closing a store.
 
+## Hourly unit economics
+Each row covers a one-hour IST placement window across all cities since launch. AOV, revenue, rider, packaging, store cost and contribution per order are INR per delivered order. Total CM is INR for the whole window. Store cost follows each order's share of the store-night bill.
+
+|   hour_ist | band   |    orders |    aov |   revenue |   rider |   packaging |   store_cost |   cm_per_order |     total_cm |
+|-----------:|:-------|----------:|-------:|----------:|--------:|------------:|-------------:|---------------:|-------------:|
+|          0 | Night  | 12,281.00 | 475.64 |    113.85 |   58.00 |        7.00 |        70.09 |         -21.24 |  -260,846.40 |
+|          1 | Night  |  8,796.00 | 473.46 |    113.20 |   58.00 |        7.00 |        70.04 |         -21.84 |  -192,128.45 |
+|          2 | Night  |  5,303.00 | 475.11 |    113.93 |   58.00 |        7.00 |        70.49 |         -21.55 |  -114,295.30 |
+|          3 | Night  |  2,963.00 | 477.45 |    114.24 |   58.00 |        7.00 |        70.92 |         -21.68 |   -64,243.27 |
+|          6 | Day    |  1,407.00 | 579.61 |    139.63 |   34.00 |        7.00 |         0.00 |          98.63 |   138,767.08 |
+|          7 | Day    |  2,922.00 | 576.16 |    139.36 |   34.00 |        7.00 |         0.00 |          98.36 |   287,399.49 |
+|          8 | Day    |  4,297.00 | 571.28 |    138.03 |   34.00 |        7.00 |         0.00 |          97.03 |   416,931.30 |
+|          9 | Day    |  5,903.00 | 572.88 |    138.52 |   34.00 |        7.00 |         0.00 |          97.52 |   575,664.42 |
+|         10 | Day    |  7,253.00 | 573.93 |    138.69 |   34.00 |        7.00 |         0.00 |          97.69 |   708,561.77 |
+|         11 | Day    |  8,763.00 | 572.83 |    138.49 |   34.00 |        7.00 |         0.00 |          97.49 |   854,289.25 |
+|         12 | Day    |  8,742.00 | 581.49 |    140.32 |   34.00 |        7.00 |         0.00 |          99.32 |   868,298.67 |
+|         13 | Day    |  7,191.00 | 579.69 |    139.96 |   34.00 |        7.00 |         0.00 |          98.96 |   711,591.02 |
+|         14 | Day    |  7,345.00 | 579.19 |    139.88 |   34.00 |        7.00 |         0.00 |          98.88 |   726,309.85 |
+|         15 | Day    |  7,226.00 | 577.15 |    139.26 |   34.00 |        7.00 |         0.00 |          98.26 |   709,994.69 |
+|         16 | Day    |  8,931.00 | 578.99 |    139.89 |   34.00 |        7.00 |         0.00 |          98.89 |   883,190.33 |
+|         17 | Day    | 10,199.00 | 569.06 |    137.62 |   34.00 |        7.00 |         0.00 |          96.62 |   985,411.84 |
+|         18 | Day    | 11,572.00 | 570.13 |    137.79 |   34.00 |        7.00 |         0.00 |          96.79 | 1,120,008.97 |
+|         19 | Day    | 13,255.00 | 574.23 |    138.79 |   34.00 |        7.00 |         0.00 |          97.79 | 1,296,203.32 |
+|         20 | Day    | 13,008.00 | 575.69 |    139.04 |   34.00 |        7.00 |         0.00 |          98.04 | 1,275,319.39 |
+|         21 | Day    | 11,713.00 | 577.37 |    139.44 |   34.00 |        7.00 |         0.00 |          98.44 | 1,152,999.84 |
+|         22 | Day    |  8,833.00 | 573.43 |    138.63 |   42.00 |        7.00 |         0.00 |          89.63 |   791,704.81 |
+|         23 | Day    |  5,823.00 | 578.59 |    139.62 |   42.00 |        7.00 |         0.00 |          90.62 |   527,667.70 |
+
+The weakest hour starts at 01:00 IST, at INR -21.84 per order. A negative fully allocated margin does not establish that dropping the hour saves money. Compare lost variable contribution with the shift cost that can actually be avoided. Unallocated idle cost outside the hourly table was INR 0.00.
+
 ## Randomization and inference
 Control 20,902, waiver 21,098. Equal split chi-square p=0.339, city independence p=0.492. Pre-launch Welch p=0.826 for orders and 0.534 for GMV. Balance checks cannot prove randomization.
 
 | arm           |   assigned |    buyers |   pre_orders |   pre_gmv |
 |:--------------|-----------:|----------:|-------------:|----------:|
-| control       |      20902 | 4426.0000 |       3.4141 | 1972.9106 |
 | free_delivery |      21098 | 4542.0000 |       3.4076 | 1961.7794 |
+| control       |      20902 | 4426.0000 |       3.4141 | 1972.9106 |
 
 Conversion means any delivered night order. Orders per assigned user is primary. Free minus control uses all assigned customers, including zeros. Ratio denominators use orders, buyers or gross GMV where labelled. Intervals use 2,000 within-arm customer bootstrap draws. Two-sided p-values use customer-level ratio influence standard errors and a normal reference. Secondary metrics are exploratory at 5%, without multiplicity correction. Buyer-only outcomes condition on treatment response. Relative lift is omitted when the control value is negative.
 
@@ -270,8 +302,8 @@ select 100*avg((band='Night')::int) night_pct from fact where wk>0;
 
 | band   |      aov |
 |:-------|---------:|
-| Night  | 475.0760 |
 | Day    | 575.3008 |
+| Night  | 475.0760 |
 
 Night baskets are smaller.
 
@@ -283,8 +315,8 @@ select band,avg(gmv) aov from fact where wk>0 group by band;
 
 | band   |   on_time_pct |
 |:-------|--------------:|
-| Day    |       66.5840 |
 | Night  |       80.3122 |
+| Day    |       66.5840 |
 
 Night has better promise compliance.
 
@@ -296,8 +328,8 @@ select band,100*avg(timely) on_time_pct from fact where wk>0 group by band;
 
 | band   |           n |      cpu |            cm |        fixed |        rider |   idle |   refund_adjusted |      pct |
 |:-------|------------:|---------:|--------------:|-------------:|-------------:|-------:|------------------:|---------:|
-| Night  |  29343.0000 | -21.5218 |  -631513.4296 | 2060800.0000 | 1701894.0000 | 0.0000 |          -24.3633 | -18.9270 |
 | Day    | 144383.0000 |  97.1743 | 14030313.7592 |       0.0000 | 5026270.0000 | 0.0000 |           94.8829 |  69.9164 |
+| Night  |  29343.0000 | -21.5218 |  -631513.4296 | 2060800.0000 | 1701894.0000 | 0.0000 |          -24.3633 | -18.9270 |
 
 Day makes money. Night loses money under both refund policies.
 

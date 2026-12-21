@@ -186,6 +186,7 @@ def publish(path, text, weekly, forecast):
             if line.startswith(
                 (
                     "# Appendix",
+                    "## Hourly unit economics",
                     "## Randomization",
                     "## Reconciliation",
                     "## AI judgment",

@@ -4,7 +4,9 @@
  
 **End the blanket waiver and test paid night service in Bengaluru.** From 28 September through 22 November 2026, 29,343 night deliveries lost ₹631,513 in contribution. The nearest market to break-even was Bengaluru at −₹1.77 per delivery. Hyderabad lost ₹52.14 per delivery. Gurugram had the largest total loss.
 
-[Executive report](reports/executive_report.pdf) · [CFO memo](reports/cfo_memo.pdf) · [12 answers and SQL](reports/answer_table.md) · [Experiment](reports/experiment.md) · [Audit](reports/data_quality_report.md) · [Dictionary](reports/data_dictionary.md) · [AI decisions](reports/ai_judgment.md) · [Forecast](reports/bonus.md)
+[Executive report](reports/Zippto_Night_Owl_Executive_Report.pdf) · [CFO memo](reports/CFO_Memo.pdf) · [12 answers and SQL](reports/answer_table.md) · [Experiment](reports/experiment.md) · [Audit](reports/data_quality_report.md) · [Dictionary](reports/data_dictionary.md) · [AI decisions](reports/ai_judgment.md) · [Forecast](reports/bonus.md)
+
+[Hourly economics](reports/hourly.csv) · [Interview guide](docs/interview_preparation.md)
 
 ![Dashboard with launch-period performance](reports/dashboard.png)
 

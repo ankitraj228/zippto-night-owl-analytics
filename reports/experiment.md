@@ -3,8 +3,8 @@ Control 20,902, waiver 21,098. Equal split chi-square p=0.339, city independence
 
 | arm           |   assigned |    buyers |   pre_orders |   pre_gmv |
 |:--------------|-----------:|----------:|-------------:|----------:|
-| control       |      20902 | 4426.0000 |       3.4141 | 1972.9106 |
 | free_delivery |      21098 | 4542.0000 |       3.4076 | 1961.7794 |
+| control       |      20902 | 4426.0000 |       3.4141 | 1972.9106 |
 
 Conversion means any delivered night order. Orders per assigned user is primary. Free minus control uses all assigned customers, including zeros. Ratio denominators use orders, buyers or gross GMV where labelled. Intervals use 2,000 within-arm customer bootstrap draws. Two-sided p-values use customer-level ratio influence standard errors and a normal reference. Secondary metrics are exploratory at 5%, without multiplicity correction. Buyer-only outcomes condition on treatment response. Relative lift is omitted when the control value is negative.
 
