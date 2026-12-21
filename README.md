@@ -1,5 +1,7 @@
 # Zippto Night Owl
 
+[Open the live dashboard](https://zippto-night-owl-analytics.streamlit.app/)
+ 
 **End the blanket waiver and test paid night service in Bengaluru.** From 28 September through 22 November 2026, 29,343 night deliveries lost ₹631,513 in contribution. The nearest market to break-even was Bengaluru at −₹1.77 per delivery. Hyderabad lost ₹52.14 per delivery. Gurugram had the largest total loss.
 
 [Executive report](reports/executive_report.pdf) · [CFO memo](reports/cfo_memo.pdf) · [12 answers and SQL](reports/answer_table.md) · [Experiment](reports/experiment.md) · [Audit](reports/data_quality_report.md) · [Dictionary](reports/data_dictionary.md) · [AI decisions](reports/ai_judgment.md) · [Forecast](reports/bonus.md)
@@ -38,4 +40,4 @@ G --> I[Executive report]
 
 ## Hosting
 
-In Streamlit Community Cloud connect this repository, select main and app.py, choose Python 3.13 and deploy. Allow network access to the source archive during cold start. The app builds DuckDB on first load and serves aggregate outputs. Verify the app in a signed-out window before sharing. Alternatively build with `docker build -t nightowl .` and run `docker run --rm -p 8501:8501 nightowl`. The public source repository includes the reports. No hosted app URL has been confirmed.
+In Streamlit Community Cloud connect this repository, select main and app.py, choose Python 3.13 and deploy. Allow network access to the source archive during cold start. The app builds DuckDB on first load and serves aggregate outputs. Verify the app in a signed-out window before sharing. Alternatively build with `docker build -t nightowl .` and run `docker run --rm -p 8501:8501 nightowl`. The public source repository includes the reports.
