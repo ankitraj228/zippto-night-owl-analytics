@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -5,6 +6,7 @@ import streamlit as st
 
 from analysis import compare
 from src.pipeline import build
+from src.questions import EXAMPLES, answer
 
 st.set_page_config(page_title="Night Owl | Zippto", layout="wide")
 
@@ -49,6 +51,7 @@ with st.sidebar:
             "Experiment",
             "Customer behavior",
             "Data quality",
+            "Demand outlook",
             "Ask the data",
         ],
     )
@@ -120,15 +123,39 @@ def roll(keys):
 
 
 def chart(t, k, v, color=None, line=False):
+    labels = {
+        "n": "Deliveries",
+        "cm": "Contribution (INR)",
+        "per_order": "Contribution per delivery (INR)",
+        "wk": "Launch week",
+        "city": "City",
+        "band": "Time band",
+        "arm": "Assignment",
+        "h": "Hour IST",
+        "margin": "CM per assigned user (INR)",
+        "frequency": "Orders per assigned user",
+        "conversion": "Buyer share",
+        "aov": "AOV (INR)",
+        "rider_per_order": "Rider cost per order (INR)",
+    }
     fig = (px.line if line else px.bar)(
         t,
         x=k,
         y=v,
         color=color,
         color_discrete_sequence=["#008881", "#E17D44", "#335789", "#99558A"],
-        title=v.replace("_", " ").title() + " by " + k,
+        labels=labels,
+        title=labels.get(v, v.title()) + " by " + labels.get(k, k).lower(),
     )
-    fig.update_layout(height=310, margin=dict(t=45, b=10, l=10, r=10))
+    if line:
+        fig.update_traces(mode="lines+markers")
+    else:
+        fig.update_layout(barmode="group")
+    fig.update_layout(
+        legend=dict(orientation="h", y=-0.25),
+        height=335,
+        margin=dict(t=45, b=10, l=10, r=10),
+    )
     st.plotly_chart(fig, width="stretch")
 
 
@@ -180,6 +207,12 @@ def waterfall():
 
 if page == "Executive overview":
     b = x.sum(numeric_only=True)
+    summary = roll("band").set_index("band")
+    if "Night" in summary.index:
+        r = summary.loc["Night"]
+        st.info(
+            f"Night service • {r.n:,.0f} deliveries · ₹{r.per_order:,.2f} contribution per order · ₹{r.cm:,.0f} total contribution"
+        )
     vals = {
         "Deliveries": b.n,
         "Net GMV": b.gmv - b.refunded,
@@ -206,6 +239,48 @@ if page == "Executive overview":
     waterfall()
 elif page == "City performance":
     chart(roll(["city", "band"]), "city", "per_order", "band")
+    gap = roll(["city", "band"]).query("band == 'Night'").copy()
+    if len(gap):
+        gap["variable"] = gap.cm + gap.overhead
+        gap["break_even_volume"] = np.ceil(
+            gap.overhead * gap.n / gap.variable.where(gap.variable > 0)
+        )
+        gap["extra_orders"] = (gap.break_even_volume - gap.n).clip(lower=0)
+        st.subheader("Night break-even at selected mix")
+        st.caption(
+            "Current variable contribution per delivery and allocated store costs held constant. A filtered slice may cover only part of a shift."
+        )
+        st.dataframe(
+            gap[
+                [
+                    "city",
+                    "n",
+                    "per_order",
+                    "cm",
+                    "overhead",
+                    "break_even_volume",
+                    "extra_orders",
+                ]
+            ].sort_values("per_order", ascending=False),
+            hide_index=True,
+        )
+    with st.expander("Paid service scenario · full launch period"):
+        paid = pd.read_csv("reports/paid_scenario.csv")
+        if cities:
+            paid = paid[paid.city.isin(cities)]
+        st.caption(
+            "Only the city filter applies. Scale control variable margin per assigned user to all assignments, then deduct the full store bill. Bars show 95% sampling intervals at unchanged capacity. Actual waiver withdrawal may change behavior."
+        )
+        fig = px.scatter(
+            paid,
+            x="paid_cm",
+            y="city",
+            error_x=paid.high - paid.paid_cm,
+            labels={"paid_cm": "Estimated contribution (INR)", "city": "City"},
+        )
+        fig.add_vline(x=0, line_dash="dot")
+        st.plotly_chart(fig)
+        st.dataframe(paid.round(2), hide_index=True)
     st.dataframe(roll("city").sort_values("net", ascending=False))
     st.dataframe(roll(["city", "store_id", "band"]))
 elif page == "Unit economics":
@@ -243,7 +318,18 @@ elif page == "Experiment":
         st.info("Include night hours to see experiment outcomes.")
     else:
         if arm == "All":
-            st.dataframe(compare(y, night))
+            contrasts = compare(y, night)
+            if not contrasts.empty:
+                primary = contrasts.loc["Orders/user"]
+                inc = contrasts.loc["Variable CM/user"]
+                st.info(
+                    f"Waiver effect · {primary.delta:+.4f} orders per assigned user · ₹{inc.delta:+.2f} contribution per user before fixed costs"
+                )
+                st.dataframe(contrasts)
+                st.caption(
+                    "Delta = free minus control. Low and high bound the 95% interval for delta. Conversion and repeat are fractions. Buyer metrics condition on a purchase."
+                )
+
         else:
             st.write("Select both groups for inference.")
         t = (
@@ -258,6 +344,7 @@ elif page == "Experiment":
         )
         t["frequency"] = t.orders / t.arm.map(y.arm.value_counts())
         t["conversion"] = t.buyers / t.arm.map(y.arm.value_counts())
+        t["margin"] = t.margin / t.arm.map(y.arm.value_counts())
         for v in ["frequency", "conversion", "margin", "aov"]:
             chart(t, "wk", v, "arm", True)
 elif page == "Customer behavior":
@@ -284,36 +371,88 @@ elif page == "Customer behavior":
 elif page == "Data quality":
     st.write("Source reconciliation · all 16 weeks, independent of filters")
     st.dataframe(a.T)
+    st.write(
+        f"Removed {a.raw_rows.iloc[0] - a.unique_events.iloc[0]:,} duplicate event IDs. Converted legacy UTC timestamps before assigning hours. Matched refunds to the original delivery and normalized city using the store."
+    )
+
     st.write("Filtered deliveries and refunds")
     st.dataframe(roll("band"))
-else:
-    q = st.selectbox(
-        "Choose a question",
-        [
-            "Lowest night margin per order?",
-            "Night AOV in last selected week?",
-            "Most expensive rider hour?",
-            "Night refund rates by city?",
-            "Compare night conversion?",
-        ],
+elif page == "Demand outlook":
+    st.caption(
+        "Fixed forecast from all eight launch weeks · Both arms · All night hours. Only the sidebar city filter applies to projections."
     )
-    t = roll(["city", "band"])
-    t = t[t.band == "Night"]
-    if q.startswith("Lowest"):
-        st.dataframe(t.nsmallest(1, "per_order"))
-    elif q.startswith("Night AOV"):
-        st.write(night[night.wk == x.wk.max()].gmv.mean())
-    elif q.startswith("Most"):
-        r = roll("h")
-        st.dataframe(r.assign(cost=r.rider / r.n).nlargest(1, "cost"))
-    elif q.startswith("Compare"):
-        st.write(
-            y.assign(converted=y.customer_id.isin(night.customer_id))
-            .groupby("arm")
-            .converted.mean()
+    import pathlib
+
+    root = pathlib.Path("reports")
+    fc = pd.read_csv(root / "forecast_city.csv")
+    if cities:
+        fc = fc[fc.city.isin(cities)]
+    pred = fc.groupby("week").orders.sum()
+    actual = ledger[ledger.band == "Night"]
+    if cities:
+        actual = actual[actual.city.isin(cities)]
+    history = actual.groupby("wk").n.sum()
+    fig = go.Figure()
+    fig.add_scatter(
+        x=history.index,
+        y=history.values,
+        mode="lines+markers",
+        name="Actual",
+        line_color="#007E79",
+    )
+    fig.add_scatter(
+        x=[8, *pred.index],
+        y=[history.iloc[-1], *pred.values],
+        mode="lines+markers",
+        name="Forecast",
+        line=dict(color="#C25729", dash="dash"),
+    )
+    if len(cities) in [0, 1, 4]:
+        bounds = fc if len(cities) == 1 else pd.read_csv(root / "forecast.csv")
+        fig.add_scatter(
+            x=[*bounds.week, *bounds.week[::-1]],
+            y=[*bounds.high, *bounds.low[::-1]],
+            fill="toself",
+            mode="none",
+            fillcolor="rgba(194,87,41,.16)",
+            name="95% prediction band",
         )
-    else:
-        st.dataframe(t[["city", "refund_pct"]])
+    fig.update_layout(
+        title="Weekly night deliveries · unchanged fee mix", xaxis_title="Launch week"
+    )
+    st.plotly_chart(fig)
+    st.dataframe(fc.round(1), hide_index=True)
+    st.caption(
+        "Separate city limits cannot be added. The Decay model minimizes network weekly error. Last week performs better at city level. Only one four-week backtest was possible."
+    )
+    st.dataframe(pd.read_csv(root / "scores.csv").round(2), hide_index=True)
+    st.download_button("Export projections", fc.to_csv(index=False), "outlook.csv")
+else:
+    st.caption(
+        "Ask one question about the current selection. Customer metrics default to night. Last week means the latest selected launch week."
+    )
+    example = st.selectbox("Example questions", EXAMPLES)
+    q = st.text_input(
+        "Ask in your own words",
+        placeholder="Which city has the highest night AOV?",
+        max_chars=180,
+    )
+    try:
+        metric, query, result = answer(q.strip() or example, x, y, z)
+        st.subheader(metric.title())
+        if result.empty or result.value.isna().all():
+            st.info("No matching observations. Check the sidebar filters.")
+        else:
+            st.dataframe(result.round(5), hide_index=True)
+            st.download_button(
+                "Export answer", result.to_csv(index=False), "answer.csv"
+            )
+        st.caption(
+            "SQL runs on the sidebar selection. Named cities and assignment restrictions also narrow the eligible customer table."
+        )
+        st.code(query, language="sql")
+    except ValueError as error:
+        st.warning(str(error))
 st.caption(
     "Night = 00:00–03:59. CM follows the cost sheet before refund reversal. Net GMV deducts refunds. Hour and assignment slices exclude unallocated idle costs."
 )

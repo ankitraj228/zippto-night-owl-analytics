@@ -8,7 +8,15 @@
 
 ![Dashboard with launch-period performance](reports/dashboard.png)
 
-The randomized waiver increased night orders per assigned user by 14.85% (absolute change 0.0966, customer bootstrap 95% CI 0.0654 to 0.1252). Conversion evidence is inconclusive. Variable contribution fell ₹12.48 per assigned user at existing capacity. The first-half frequency gain shrank substantially in the second half. Paid retention after the experiment is unknown.
+The randomized waiver increased night orders per assigned user by 14.85% (absolute change 0.0966, customer bootstrap 95% CI 0.0673 to 0.1273). Conversion evidence is inconclusive. Variable contribution fell ₹12.48 per assigned user at existing capacity. The first-half frequency gain shrank substantially in the second half. Paid retention after the experiment is unknown.
+
+## Evidence for the decision
+
+[City economics](reports/city_costs.csv) · [Paid scenario](reports/paid_scenario.csv) · [Adjusted experiment](reports/adjusted_itt.csv) · [Forecast backtests](reports/backtest.csv) · [Regional forecast](reports/forecast_city.csv)
+
+A paid-service scenario scales control contribution to the assigned population and charges the store bill once. Bengaluru alone has a positive lower bound. Mumbai spans break-even. These estimates assume stable capacity and behavior. The [customer analysis](sql/06_user_outcomes.sql) finds an adjusted all-hours variable contribution change of −₹7.13 per assignment (95% CI −₹12.31 to −₹1.95). Self-selection limits the separate comparison of night buyers and nonbuyers.
+
+The [independent audit](tests/test_independent.py) reconstructs the 12 answers with pandas from the source files. [Forecasting and inference](src/evidence.py) include baseline-adjusted estimates, robust uncertainty, Holm corrections and chronological backtests. Demand outlook uses the original pricing mix. The [query translator](src/questions.py) supports one measure at a time and restricts output to aggregates.
 
 ## Reproduce with Python 3.13 and curl
 
@@ -22,7 +30,7 @@ ruff check .
 streamlit run app.py
 ```
 
-Open the [local dashboard](http://localhost:8501). Use the sidebar to isolate night, city, week, dates, assignment or hours. Expand the bottom table for a CSV. Ask the data uses a fixed menu of safe queries. Restart Streamlit after rebuilding to clear cached data.
+Open the [local dashboard](http://localhost:8501). Use the sidebar to isolate night, city, week, dates, assignment or hours. Expand the bottom table for a CSV. Ask the data accepts short natural-language questions and shows the generated SQL. It uses predefined metrics, dimensions and filters on the current selection. Try “Which city has the lowest night margin?” or “Compare treatment and control conversion”. No user-entered SQL is executed. Check the displayed metric and scope before relying on an interpretation. Restart Streamlit after rebuilding to clear cached data.
 
 ```mermaid
 flowchart LR

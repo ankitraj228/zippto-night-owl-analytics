@@ -56,8 +56,8 @@ select band,avg(gmv) aov from fact where wk>0 group by band;
 
 | band   |   on_time_pct |
 |:-------|--------------:|
-| Night  |       80.3122 |
 | Day    |       66.5840 |
+| Night  |       80.3122 |
 
 Night has better promise compliance.
 
@@ -69,8 +69,8 @@ select band,100*avg(timely) on_time_pct from fact where wk>0 group by band;
 
 | band   |           n |      cpu |            cm |        fixed |        rider |   idle |   refund_adjusted |      pct |
 |:-------|------------:|---------:|--------------:|-------------:|-------------:|-------:|------------------:|---------:|
-| Day    | 144383.0000 |  97.1743 | 14030313.7592 |       0.0000 | 5026270.0000 | 0.0000 |           94.8829 |  69.9164 |
 | Night  |  29343.0000 | -21.5218 |  -631513.4296 | 2060800.0000 | 1701894.0000 | 0.0000 |          -24.3633 | -18.9270 |
+| Day    | 144383.0000 |  97.1743 | 14030313.7592 |       0.0000 | 5026270.0000 | 0.0000 |           94.8829 |  69.9164 |
 
 Day makes money. Night loses money under both refund policies.
 
