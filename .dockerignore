@@ -1,0 +1,10 @@
+.venv/
+data/raw/
+data/processed/
+*.db*
+*.parquet
+__pycache__/
+.*cache/
+.env*
+.streamlit/secrets.toml
+.DS_Store

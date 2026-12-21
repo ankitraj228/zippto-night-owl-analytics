@@ -1,0 +1,41 @@
+# Zippto Night Owl
+
+**End the blanket waiver and test paid night service in Bengaluru.** From 28 September through 22 November 2026, 29,343 night deliveries lost ₹631,513 in contribution. The nearest market to break-even was Bengaluru at −₹1.77 per delivery. Hyderabad lost ₹52.14 per delivery. Gurugram had the largest total loss.
+
+[Executive report](reports/executive_report.pdf) · [CFO memo](reports/cfo_memo.pdf) · [12 answers and SQL](reports/answer_table.md) · [Experiment](reports/experiment.md) · [Audit](reports/data_quality_report.md) · [Dictionary](reports/data_dictionary.md) · [AI decisions](reports/ai_judgment.md) · [Forecast](reports/bonus.md)
+
+![Dashboard with launch-period performance](reports/dashboard.png)
+
+The randomized waiver increased night orders per assigned user by 14.85% (absolute change 0.0966, customer bootstrap 95% CI 0.0654 to 0.1252). Conversion evidence is inconclusive. Variable contribution fell ₹12.48 per assigned user at existing capacity. The first-half frequency gain shrank substantially in the second half. Paid retention after the experiment is unknown.
+
+## Reproduce with Python 3.13 and curl
+
+```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python src/pipeline.py
+python -m pytest -q
+ruff check .
+streamlit run app.py
+```
+
+Open the [local dashboard](http://localhost:8501). Use the sidebar to isolate night, city, week, dates, assignment or hours. Expand the bottom table for a CSV. Ask the data uses a fixed menu of safe queries. Restart Streamlit after rebuilding to clear cached data.
+
+```mermaid
+flowchart LR
+A[Archive] --> B[Ingest] --> C[Quality checks] --> D[Clean] --> E[DuckDB]
+E --> F[SQL] --> G[Customer inference] --> H[Streamlit]
+G --> I[Executive report]
+```
+
+## Files and definitions
+
+- [src](src) downloads the [assessment v1.1](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip), checks SHA-256 and rebuilds ignored data/raw and data/processed. For offline ingestion put the original ZIP at data/raw/source.zip. Never publish the database, customer records or extracts.
+- [SQL](sql) resolves alternate event representations, maps stores to cities, converts legacy UTC to IST, links negative refunds to original sales and charges all enabled store-nights. The [question queries](sql/05_business_questions.sql) run against data/processed/owl.db. Launch weeks run Monday to Sunday. Night is [00:00,04:00) IST. Revenue follows the supplied goods margin formula. The report also models a refund reversal.
+- [analysis.py](analysis.py) uses NumPy, pandas and SciPy for customer inference. [report.py](report.py) writes Markdown, ReportLab PDFs, aggregate exports and the [notebook](notebooks/analysis.ipynb). Run notebook cells from notebooks/ after rebuilding. [Tests](tests) cover DuckDB reconciliations and dashboard interactions.
+- [app.py](app.py) renders Plotly views. Experiment filters retain assigned nonbuyers. Confidence intervals in interactive slices use asymptotic estimates. The fixed report uses bootstrap intervals. Subgroups are exploratory. No post-waiver outcomes, capacity curves or shutdown savings are available.
+
+## Hosting
+
+In Streamlit Community Cloud connect this repository, select main and app.py, choose Python 3.13 and deploy. Allow network access to the source archive during cold start. The app builds DuckDB on first load and serves aggregate outputs. Verify the app in a signed-out window before sharing. Alternatively build with `docker build -t nightowl .` and run `docker run --rm -p 8501:8501 nightowl`. The public source repository includes the reports. No hosted app URL has been confirmed.

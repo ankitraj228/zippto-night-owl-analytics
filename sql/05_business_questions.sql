@@ -1,0 +1,12 @@
+select count(*) delivered from fact;
+select city,sum(gmv-refunded) net_gmv,rank() over(order by sum(gmv-refunded) desc) position from ledger group by city order by 3;
+select 100*avg((band='Night')::int) night_pct from fact where wk>0;
+select band,avg(gmv) aov from fact where wk>0 group by band;
+select band,100*avg(timely) on_time_pct from fact where wk>0 group by band;
+select * from economics;
+select city,sum(cm)/sum(n) night_cm_per_order,sum(cm) total_cm,sum(n) orders,sum(idle) idle_cost from ledger where band='Night' group by city order by 2;
+with buyers as (select customer_id,count(*) n from fact where band='Night' and wk>0 group by customer_id) select 100*avg((n>=2)::int) repeat_pct from buyers;
+select band,100*sum(refunded)/sum(gmv) refund_pct from ledger group by band;
+select (select count(*) from orders)-count(*) duplicates from events;
+select count(*) utc_rows from orders where source_system='legacy_pos';
+with rates as (select experiment_group,count(order_id)/count(distinct a.customer_id) freq from experiment_assignment a left join fact f on a.customer_id=f.customer_id and wk>0 and band='Night' group by 1) select *,100*(freq/max(freq) filter(experiment_group='control') over()-1) lift_pct from rates;
